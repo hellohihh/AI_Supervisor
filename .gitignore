@@ -1,0 +1,27 @@
+# Python 虚拟环境
+venv/
+.venv/
+env/
+ENV/
+
+# Python 缓存文件
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 本地配置文件（含密钥、API Key）
+.env
+config.json
+settings.json
+
+# 本地数据库与备份
+*.db
+state_backup.json
+
+# IDE 配置
+.vscode/
+.idea/
+
+# 日志和临时文件
+*.log
+*.tmp

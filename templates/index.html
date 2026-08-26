@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 赛博学习管家</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: #0a0a1a; 
+            color: #e0e0e0; 
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .glass { 
+            background: rgba(20, 20, 40, 0.85); 
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        .glow-green { box-shadow: 0 0 30px rgba(0, 255, 100, 0.15); border-color: rgba(0,255,100,0.2); }
+        .glow-red { box-shadow: 0 0 30px rgba(255, 50, 50, 0.15); border-color: rgba(255,50,50,0.2); }
+        .btn-ghost { 
+            background: rgba(255,255,255,0.05); 
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc;
+            border-radius: 30px;
+            padding: 8px 20px;
+            transition: all 0.3s;
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .btn-primary-glow { 
+            background: linear-gradient(135deg, #00d26a, #00a854);
+            border: none;
+            border-radius: 30px;
+            padding: 10px 28px;
+            color: #fff;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary-glow:hover { transform: scale(1.02); box-shadow: 0 0 25px rgba(0,210,106,0.4); }
+        .btn-danger-glow {
+            background: linear-gradient(135deg, #ff4757, #d63031);
+            border: none;
+            border-radius: 30px;
+            padding: 10px 28px;
+            color: #fff;
+            font-weight: 600;
+        }
+        .stat-number { font-size: 42px; font-weight: 700; background: linear-gradient(135deg, #00d26a, #00b894); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stat-label { font-size: 13px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        .status-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .dot-green { background: #00d26a; box-shadow: 0 0 12px rgba(0,210,106,0.5); }
+        .dot-red { background: #ff4757; box-shadow: 0 0 12px rgba(255,71,87,0.5); }
+        .dot-yellow { background: #ffa502; box-shadow: 0 0 12px rgba(255,165,2,0.5); }
+        .dot-gray { background: #555; }
+        .sidebar-chat {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 360px;
+            height: 100vh;
+            background: rgba(10, 10, 30, 0.95);
+            backdrop-filter: blur(16px);
+            border-left: 1px solid rgba(255,255,255,0.06);
+            transform: translateX(100%);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .sidebar-chat.open { transform: translateX(0); }
+        .chat-messages { flex: 1; overflow-y: auto; margin-bottom: 12px; }
+        .chat-msg { 
+            padding: 10px 14px; 
+            border-radius: 14px; 
+            margin-bottom: 8px; 
+            max-width: 85%;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .chat-msg.user { background: rgba(0,210,106,0.15); margin-left: auto; border: 1px solid rgba(0,210,106,0.2); }
+        .chat-msg.ai { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); }
+        .voice-indicator { 
+            display: inline-block; 
+            width: 8px; 
+            height: 8px; 
+            border-radius: 50%;
+            background: #555;
+            transition: all 0.2s;
+        }
+        .voice-indicator.active { background: #00d26a; box-shadow: 0 0 16px rgba(0,210,106,0.6); animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .distract-flash { animation: flashBorder 0.5s ease; }
+        @keyframes flashBorder { 0%, 100% { border-color: transparent; } 50% { border-color: #ff4757; } }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(20,20,50,0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 16px 24px;
+            z-index: 999;
+            max-width: 400px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+            transform: translateY(120px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .toast-notification.show { transform: translateY(0); opacity: 1; }
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+        .fullscreen-overlay.show { display: flex; }
+        .fullscreen-overlay h1 { font-size: 48px; color: #ff4757; margin-bottom: 16px; }
+        .fullscreen-overlay p { font-size: 20px; color: #aaa; }
+        @media (max-width: 768px) {
+            .sidebar-chat { width: 100%; }
+            .stat-number { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ====== 侧边聊天栏 ====== -->
+<div class="sidebar-chat" id="chatSidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h5 style="margin:0;">🤖 AI 陪学</h5>
+        <button class="btn-ghost btn-sm" onclick="toggleChat()">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;font-size:12px;color:#666;">
+        <span>🧠 模式: <span id="chatModeDisplay">本地</span></span>
+        <button class="btn-ghost btn-sm" onclick="toggleLLMMode()">切换</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg ai">👋 嗨！我是你的学习管家。随时问我问题，我会根据你的学习状态回答。</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <input class="form-control" id="chatInput" placeholder="问点啥..." style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;" 
+               onkeydown="if(event.key==='Enter') sendChat()">
+        <button class="btn-ghost" onclick="sendChat()">发送</button>
+        <button class="btn-ghost" id="voiceBtn" onclick="toggleVoiceInput()" style="font-size:18px;">🎙️</button>
+    </div>
+    <div style="font-size:11px;color:#444;margin-top:8px;text-align:center;">
+        <span class="voice-indicator" id="voiceIndicator"></span> 语音监听 <span id="voiceStatusText">待命</span>
+    </div>
+</div>
+
+<!-- ====== 全屏遮罩（3级警告） ====== -->
+<div class="fullscreen-overlay" id="fullscreenOverlay">
+    <h1>⛔ 分心警告！</h1>
+    <p>你已经分心多次了，请回到学习状态！</p>
+    <button class="btn-primary-glow" onclick="dismissFullscreen()" style="margin-top:20px;">我回来了！</button>
+</div>
+
+<!-- ====== Toast 通知 ====== -->
+<div class="toast-notification" id="toast">
+    <div id="toastContent">📢 提醒内容</div>
+</div>
+
+<!-- ====== 主界面 ====== -->
+<div class="container" style="max-width:1400px;">
+
+    <!-- 顶部 -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <h1 style="font-size:28px;font-weight:700;background:linear-gradient(135deg,#00d26a,#00b894);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0;">
+            🧠 赛博学习管家
+        </h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-ghost" onclick="toggleChat()">💬 AI对话</button>
+            <button class="btn-ghost" onclick="location.reload()">🔄 刷新</button>
+        </div>
+    </div>
+
+    <!-- 主控制面板 -->
+    <div class="glass glow-green" id="mainCard">
+        <div class="row g-3">
+            <!-- 左：控制 -->
+            <div class="col-md-5">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <button class="btn btn-outline-success btn-sm" onclick="setMode('book')" id="modeBook">📖 书本</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="setMode('computer')" id="modeComputer">💻 电脑</button>
+                </div>
+                <input class="form-control mb-2" id="taskName" placeholder="输入任务名称（如：高数第三章）" 
+                       style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:12px;">
+                <select id="category" class="form-control mb-2" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:12px;">
+                    <option value="数学">数学</option>
+                    <option value="英语">英语</option>
+                    <option value="编程">编程</option>
+                    <option value="其他">其他</option>
+                </select>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn-primary-glow" onclick="startTask()">🚀 开始专注</button>
+                    <button class="btn-danger-glow" onclick="endTask()">⏹️ 结束</button>
+                    <button class="btn-ghost" onclick="doExempt()">🧘 豁免 (F9)</button>
+                </div>
+                <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#888;">
+                    <label><input type="checkbox" id="dndToggle" checked> 🔇 勿扰模式</label>
+                    <label><input type="checkbox" id="whiteNoiseToggle"> 🌧️ 白噪音</label>
+                </div>
+                <div style="margin-top:8px;font-size:13px;color:#666;">
+                    <span id="modeDisplay">模式：未选择</span>
+                </div>
+            </div>
+            <!-- 右：状态 -->
+            <div class="col-md-7">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <div class="stat-number" id="timerDisplay">00:00</div>
+                        <div class="stat-label">专注时长</div>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="-webkit-text-fill-color:#ff4757;" id="distractDisplay">0</div>
+                        <div class="stat-label">摆烂次数</div>
+                    </div>
+                    <div>
+                        <div class="stat-number" style="font-size:24px; -webkit-text-fill-color:#ffa502;" id="taskNameDisplay">-</div>
+                        <div class="stat-label">当前任务</div>
+                    </div>
+                </div>
+                <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:14px;">
+                    <span id="statusText"><span class="status-dot dot-gray"></span>等待开始...</span>
+                    <span id="windowDisplay" style="color:#666;">窗口：-</span>
+                </div>
+                <div style="margin-top:6px;font-size:12px;color:#444;" id="extraStatus"></div>
+                <div style="margin-top:6px;">
+                    <div class="progress" style="height:4px;background:rgba(255,255,255,0.05);">
+                        <div id="focusProgress" style="width:0%;height:100%;background:linear-gradient(90deg,#00d26a,#00b894);border-radius:4px;transition:width 0.5s;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日程 + 待办 -->
+    <div class="row mt-3 g-3">
+        <div class="col-md-6">
+            <div class="glass">
+                <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">📅 今日待办</h6>
+                <div id="todoList" style="max-height:120px;overflow-y:auto;"></div>
+                <div style="display:flex;gap:6px;margin-top:8px;">
+                    <input class="form-control" id="todoInput" placeholder="添加待办..." style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:13px;">
+                    <button class="btn-ghost btn-sm" onclick="addTodo()">➕</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="glass">
+                <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">⏰ 课表提醒</h6>
+                <div id="scheduleDisplay" style="color:#666;font-size:14px;">暂无课表任务</div>
+                <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+                    <input class="form-control" id="scheduleTask" placeholder="任务名" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:12px;width:100px;">
+                    <input class="form-control" id="scheduleTime" type="time" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:12px;width:100px;">
+                    <button class="btn-ghost btn-sm" onclick="addSchedule()">➕ 添加课表</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 看板 -->
+    <div class="row mt-3 g-3">
+        <div class="col-md-4">
+            <div class="glass">
+                <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">📊 分类饼图</h6>
+                <div id="pieChart" style="height:220px;"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass">
+                <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">🏆 摆烂耻辱榜</h6>
+                <div id="rankList" style="max-height:200px;overflow-y:auto;font-size:14px;"></div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass">
+                <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">📈 今日概览</h6>
+                <div style="display:flex;justify-content:space-around;text-align:center;padding:8px 0;">
+                    <div><div style="font-size:28px;font-weight:700;color:#00d26a;" id="todayFocus">0</div><div style="font-size:12px;color:#666;">专注分钟</div></div>
+                    <div><div style="font-size:28px;font-weight:700;color:#ff4757;" id="todayDistract">0</div><div style="font-size:12px;color:#666;">摆烂次数</div></div>
+                </div>
+                <button class="btn-ghost btn-sm w-100" onclick="showReview()">📝 查看今日复盘</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 甘特图 -->
+    <div class="glass mt-3">
+        <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">📋 近7天学习时间轴</h6>
+        <div id="ganttChart" style="height:200px;"></div>
+    </div>
+
+    <!-- 错题反馈入口 -->
+    <div class="glass mt-3" style="border-color:rgba(255,165,2,0.15);">
+        <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">📝 错题反馈</h6>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="form-control" id="errorSubject" placeholder="科目（如：高数）" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:13px;width:120px;">
+            <input class="form-control" id="errorTags" placeholder="知识点标签（如：导数/不等式）" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:13px;flex:1;">
+            <button class="btn-ghost btn-sm" onclick="submitErrorFeedback()">📥 录入</button>
+        </div>
+        <div style="font-size:11px;color:#555;margin-top:4px;">💡 用豆包识图总结错题后，把知识点标签贴到这里，晚间复盘会结合分析</div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="glass mt-3" style="border-color:rgba(255,255,255,0.04);">
+        <h6 style="color:#888;font-size:13px;text-transform:uppercase;letter-spacing:1px;">⚙️ 设置</h6>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <div style="display:flex;gap:6px;align-items:center;font-size:13px;">
+                <span style="color:#666;">大模型：</span>
+                <button class="btn-ghost btn-sm" id="llmModeBtn" onclick="toggleLLMMode()">本地</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;font-size:13px;">
+                <span style="color:#666;">摄像头：</span>
+                <input class="form-control" id="cameraIndex" type="number" value="0" style="width:60px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#eee;border-radius:30px;font-size:12px;">
+                <button class="btn-ghost btn-sm" onclick="applyCamera()">应用</button>
+            </div>
+            <button class="btn-ghost btn-sm" onclick="exportData()">📤 导出数据</button>
+            <button class="btn-ghost btn-sm" style="color:#ff4757;" onclick="clearAllData()">🗑️ 清空数据</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 音频（白噪音） ====== -->
+<audio id="whiteNoiseAudio" loop preload="none">
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+<audio id="focusAudio" loop preload="none">
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// ============================================================
+// 全局状态
+// ============================================================
+let currentMode = null;
+let timerInterval = null;
+let statusInterval = null;
+let chatMode = 'local'; // 'local' or 'cloud'
+let isListening = false;
+let recognition = null;
+let distractLevel = 0;
+let isFullscreenShowing = false;
+let whiteNoisePlaying = false;
+let focusAudioPlaying = false;
+
+// ============================================================
+// DOM 引用
+// ============================================================
+const $ = id => document.getElementById(id);
+const timerDisplay = $('timerDisplay');
+const distractDisplay = $('distractDisplay');
+const taskNameDisplay = $('taskNameDisplay');
+const statusText = $('statusText');
+const windowDisplay = $('windowDisplay');
+const extraStatus = $('extraStatus');
+const focusProgress = $('focusProgress');
+const modeDisplay = $('modeDisplay');
+const todayFocus = $('todayFocus');
+const todayDistract = $('todayDistract');
+
+// ============================================================
+// 模式切换
+// ============================================================
+function setMode(mode) {
+    currentMode = mode;
+    modeDisplay.textContent = '模式：' + (mode === 'book' ? '📖 书本' : '💻 电脑');
+    document.getElementById('modeBook').className = mode === 'book' ? 'btn btn-success btn-sm' : 'btn btn-outline-success btn-sm';
+    document.getElementById('modeComputer').className = mode === 'computer' ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+}
+
+// ============================================================
+// 任务控制
+// ============================================================
+function startTask() {
+    const name = $('taskName').value.trim();
+    if (!name) { showToast('⚠️ 请输入任务名称！'); return; }
+    if (!currentMode) { showToast('⚠️ 请选择学习工具！'); return; }
+
+    const data = {
+        task_name: name,
+        category: $('category').value,
+        mode: currentMode,
+        do_not_disturb: $('dndToggle').checked
+    };
+
+    fetch('/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(r => r.json()).then(() => {
+        taskNameDisplay.textContent = name;
+        if (timerInterval) clearInterval(timerInterval);
+        if (statusInterval) clearInterval(statusInterval);
+        timerInterval = setInterval(updateTimer, 1000);
+        statusInterval = setInterval(updateStatus, 3000);
+        updateStatus();
+        // 白噪音
+        if ($('whiteNoiseToggle').checked) {
+            playWhiteNoise(true);
+        }
+        showToast('🚀 开始专注：' + name);
+    }).catch(err => showToast('❌ 启动失败: ' + err));
+}
+
+function endTask() {
+    if (!confirm('确定结束当前任务吗？')) return;
+    fetch('/end', {method: 'POST'}).then(() => {
+        clearInterval(timerInterval);
+        clearInterval(statusInterval);
+        taskNameDisplay.textContent = '-';
+        if (whiteNoisePlaying) playWhiteNoise(false);
+        if (focusAudioPlaying) playFocusAudio(false);
+        showToast('✅ 任务已保存！');
+        loadStats();
+    });
+}
+
+function doExempt() {
+    fetch('/exempt', {method: 'POST'}).then(() => {
+        showToast('🧘 进入3分钟沉思豁免模式');
+        setTimeout(() => {
+            fetch('/cancel_exempt', {method: 'POST'});
+        }, 180000);
+    });
+}
+
+// ============================================================
+// 状态更新
+// ============================================================
+function updateTimer() {
+    fetch('/status').then(r => r.json()).then(data => {
+        if (!data.is_running) return;
+        const mins = data.focus_minutes;
+        timerDisplay.textContent = String(Math.floor(mins/60)).padStart(2,'0') + ':' + String(mins%60).padStart(2,'0');
+        distractDisplay.textContent = data.distract_count;
+        focusProgress.style.width = Math.min((mins % 25) / 25 * 100, 100) + '%';
+        
+        // 分心等级检测（前端主动轮询）
+        if (data.distract_level >= 3 && !isFullscreenShowing) {
+            showFullscreen();
+        }
+        if (data.distract_level === 2) {
+            showToast('⚠️ 2级提醒：请集中注意力！');
+        }
+        if (data.distract_level === 1) {
+            document.getElementById('mainCard').classList.add('distract-flash');
+            setTimeout(() => document.getElementById('mainCard').classList.remove('distract-flash'), 500);
+        }
+        
+        // 休息状态
+        if (data.is_resting) {
+            extraStatus.textContent = '☕ 休息中... 剩余 ' + Math.ceil(data.rest_remaining) + ' 分钟';
+        } else {
+            extraStatus.textContent = '';
+        }
+        
+        // 豁免状态
+        if (data.is_exempt) {
+            extraStatus.textContent = '🧘 沉思豁免中... ' + data.exempt_remaining + 's';
+        }
+        
+        // 课表提醒
+        if (data.schedule_alert) {
+            showToast('⏰ 课表提醒：该学 ' + data.schedule_alert.task_name + ' 了！');
+        }
+    });
+}
+
+function updateStatus() {
+    fetch('/status').then(r => r.json()).then(data => {
+        let dot = 'dot-green', txt = '专注中';
+        if (data.head_status.includes('分心') || data.head_status.includes('离席') || data.head_status.includes('玩手机')) {
+            dot = 'dot-red'; txt = '⚠️ ' + data.head_status;
+        } else if (data.is_exempt) {
+            dot = 'dot-yellow'; txt = '🧘 沉思中';
+        } else if (data.is_resting) {
+            dot = 'dot-yellow'; txt = '☕ 休息中';
+        } else if (!data.is_running) {
+            dot = 'dot-gray'; txt = '等待开始...';
+        } else {
+            txt = data.head_status || '专注中';
+        }
+        statusText.innerHTML = '<span class="status-dot ' + dot + '"></span>' + txt;
+        
+        if (data.mode === 'computer') {
+            windowDisplay.textContent = '窗口：' + (data.window_title || '-');
+            if (data.browser_url) {
+                windowDisplay.textContent += ' | 🌐 ' + data.browser_url.substring(0, 40);
+            }
+        } else {
+            windowDisplay.textContent = '📖 书本模式';
+        }
+        
+        // 语音状态
+        if (data.is_voice_speaking) {
+            document.getElementById('voiceIndicator').className = 'voice-indicator active';
+            document.getElementById('voiceStatusText').textContent = '🗣️ 检测到朗读/思考';
+        } else {
+            document.getElementById('voiceIndicator').className = 'voice-indicator';
+            document.getElementById('voiceStatusText').textContent = '待命';
+        }
+    });
+}
+
+// ============================================================
+// 全屏警告
+// ============================================================
+function showFullscreen() {
+    isFullscreenShowing = true;
+    document.getElementById('fullscreenOverlay').classList.add('show');
+}
+
+function dismissFullscreen() {
+    isFullscreenShowing = false;
+    document.getElementById('fullscreenOverlay').classList.remove('show');
+    fetch('/status').then(r => r.json()).then(data => {
+        // 重置分心等级
+        if (data.distract_level > 0) {
+            // 前端重置，后端会慢慢恢复
+        }
+    });
+}
+
+// ============================================================
+// Toast 通知
+// ============================================================
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    document.getElementById('toastContent').textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._hide);
+    el._hide = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// ============================================================
+// 聊天功能
+// ============================================================
+function toggleChat() {
+    document.getElementById('chatSidebar').classList.toggle('open');
+}
+
+function sendChat() {
+    const input = $('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    
+    const container = $('chatMessages');
+    container.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+    container.scrollTop = container.scrollHeight;
+    
+    // 获取当前状态作为上下文
+    fetch('/status').then(r => r.json()).then(state => {
+        const context = `当前任务：${state.task_name || '无'}，已专注${state.focus_minutes}分钟，摆烂${state.distract_count}次`;
+        // 调用AI（这里简化，实际通过后端代理）
+        const fullPrompt = `[学习状态] ${context}\n\n用户问题：${msg}`;
+        
+        // 调用后端聊天接口
+        fetch('/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({prompt: fullPrompt, mode: chatMode})
+        }).then(r => r.json()).then(data => {
+            container.innerHTML += `<div class="chat-msg ai">${data.response || '🤔 我暂时想不出来...'}</div>`;
+            container.scrollTop = container.scrollHeight;
+        }).catch(() => {
+            container.innerHTML += `<div class="chat-msg ai">⚠️ 网络错误，请检查大模型配置</div>`;
+        });
+    });
+}
+
+function toggleLLMMode() {
+    chatMode = chatMode === 'local' ? 'cloud' : 'local';
+    document.getElementById('chatModeDisplay').textContent = chatMode === 'local' ? '本地' : '云端';
+    document.getElementById('llmModeBtn').textContent = chatMode === 'local' ? '本地' : '云端';
+    showToast('切换至 ' + (chatMode === 'local' ? '本地' : '云端') + ' 模式');
+}
+
+// ============================================================
+// 语音输入（Web Speech API）
+// ============================================================
+function toggleVoiceInput() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        showToast('⚠️ 您的浏览器不支持语音识别，请使用Chrome');
+        return;
+    }
+    
+    if (isListening) {
+        if (recognition) recognition.stop();
+        isListening = false;
+        document.getElementById('voiceBtn').textContent = '🎙️';
+        showToast('⏹️ 语音已暂停');
+        return;
+    }
+    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    
+    recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('voiceBtn').textContent = '🔴';
+        showToast('🎙️ 语音监听中... 说出学习内容可避免被判定分心');
+    };
+    
+    recognition.onresult = (event) => {
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+                finalText += event.results[i][0].transcript;
+            }
+        }
+        if (finalText) {
+            // 发送给后端判断是否包含学习关键词
+            fetch('/voice_status', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({is_speaking: true, text: finalText})
+            });
+            // 显示在界面上
+            document.getElementById('voiceStatusText').textContent = '🗣️ ' + finalText.substring(0, 20) + '...';
+        }
+    };
+    
+    recognition.onerror = (e) => {
+        console.error('语音错误:', e);
+        if (e.error !== 'no-speech') {
+            isListening = false;
+            document.getElementById('voiceBtn').textContent = '🎙️';
+        }
+    };
+    
+    recognition.onend = () => {
+        // 如果用户没有主动停止，自动重启
+        if (isListening) {
+            try { recognition.start(); } catch(e) {}
+        }
+    };
+    
+    try { recognition.start(); } catch(e) {}
+}
+
+// ============================================================
+// 白噪音
+// ============================================================
+function playWhiteNoise(play) {
+    const audio = document.getElementById('whiteNoiseAudio');
+    if (play) {
+        audio.volume = 0.3;
+        audio.play().catch(() => {});
+        whiteNoisePlaying = true;
+    } else {
+        audio.pause();
+        whiteNoisePlaying = false;
+    }
+}
+
+function playFocusAudio(play) {
+    const audio = document.getElementById('focusAudio');
+    if (play) {
+        audio.volume = 0.2;
+        audio.play().catch(() => {});
+        focusAudioPlaying = true;
+    } else {
+        audio.pause();
+        focusAudioPlaying = false;
+    }
+}
+
+// ============================================================
+// 待办
+// ============================================================
+function loadTodos() {
+    fetch('/todos').then(r => r.json()).then(data => {
+        const el = document.getElementById('todoList');
+        if (data.length === 0) {
+            el.innerHTML = '<div style="color:#555;font-size:13px;">今日无事，给自己加个任务吧</div>';
+            return;
+        }
+        el.innerHTML = data.map(t => `
+            <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:14px;">
+                <span style="${t.done ? 'text-decoration:line-through;color:#555;' : ''}">${t.category} · ${t.task}</span>
+                ${t.done ? '<span style="color:#00d26a;">✅</span>' : `<button class="btn-ghost btn-sm" onclick="doneTodo(${t.id})">✔️</button>`}
+            </div>
+        `).join('');
+    });
+}
+
+function addTodo() {
+    const input = document.getElementById('todoInput');
+    const task = input.value.trim();
+    if (!task) return;
+    fetch('/todos', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({task: task, category: document.getElementById('category').value})
+    }).then(() => { input.value = ''; loadTodos(); showToast('✅ 已添加待办'); });
+}
+
+function doneTodo(id) {
+    fetch('/todo_done/' + id, {method: 'POST'}).then(() => loadTodos());
+}
+
+// ============================================================
+// 课表
+// ============================================================
+function addSchedule() {
+    const task = document.getElementById('scheduleTask').value.trim();
+    const time = document.getElementById('scheduleTime').value;
+    if (!task || !time) { showToast('⚠️ 请填写任务和时间'); return; }
+    const day = new Date().getDay();
+    fetch('/schedule', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({day: day, start: time, end: time, task: task, category: document.getElementById('category').value})
+    }).then(() => {
+        showToast('✅ 课表已添加');
+        loadSchedule();
+    });
+}
+
+function loadSchedule() {
+    fetch('/schedule').then(r => r.json()).then(data => {
+        const el = document.getElementById('scheduleDisplay');
+        if (data.length === 0) {
+            el.textContent = '暂无课表任务';
+            return;
+        }
+        const today = new Date().getDay();
+        const todayTasks = data.filter(s => s.day === today);
+        el.innerHTML = todayTasks.length > 0 ? 
+            todayTasks.map(s => `${s.task} (${s.start}-${s.end})`).join(' | ') :
+            '今天没有课表任务';
+    });
+}
+
+// ============================================================
+// 错题反馈
+// ============================================================
+function submitErrorFeedback() {
+    const subject = document.getElementById('errorSubject').value.trim();
+    const tags = document.getElementById('errorTags').value.trim();
+    if (!subject || !tags) { showToast('⚠️ 请填写科目和标签'); return; }
+    fetch('/error_feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({subject: subject, error_tags: tags, notes: ''})
+    }).then(() => {
+        showToast('✅ 错题反馈已录入，晚间复盘将分析');
+        document.getElementById('errorSubject').value = '';
+        document.getElementById('errorTags').value = '';
+    });
+}
+
+// ============================================================
+// 复盘
+// ============================================================
+function showReview() {
+    showToast('📝 正在生成复盘报告...');
+    fetch('/review').then(r => r.json()).then(data => {
+        const content = data.review || '今日暂无数据可复盘';
+        // 弹出显示
+        const container = document.getElementById('chatMessages');
+        container.innerHTML += `<div class="chat-msg ai">📝 ${content}</div>`;
+        document.getElementById('chatSidebar').classList.add('open');
+        container.scrollTop = container.scrollHeight;
+    }).catch(() => showToast('⚠️ 复盘生成失败，请检查网络'));
+}
+
+// ============================================================
+// 数据看板
+// ============================================================
+function loadStats() {
+    fetch('/stats').then(r => r.json()).then(data => {
+        // 饼图
+        const pie = echarts.init(document.getElementById('pieChart'));
+        pie.setOption({
+            tooltip: {trigger: 'item'},
+            series: [{
+                type: 'pie',
+                radius: ['40%', '70%'],
+                data: data.pie.map(item => ({name: item[0], value: item[1]})),
+                label: {color: '#aaa', fontSize: 11},
+                itemStyle: {borderRadius: 8, borderColor: '#0a0a1a', borderWidth: 2},
+                color: ['#00d26a', '#ffa502', '#4a9eff', '#ff4757', '#a29bfe']
+            }],
+            backgroundColor: 'transparent'
+        });
+        
+        // 排行榜
+        const rankList = document.getElementById('rankList');
+        if (data.rank.length === 0) {
+            rankList.innerHTML = '<div style="color:#555;font-size:13px;">暂无数据，快去学习吧！</div>';
+        } else {
+            rankList.innerHTML = data.rank.map((item, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx+1}.`;
+                return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px;">
+                    <span>${medal} ${item[0]}</span>
+                    <span style="color:#ff4757;">摆烂 ${item[1]} 次</span>
+                </div>`;
+            }).join('');
+        }
+        
+        // 今日概览
+        todayFocus.textContent = data.today_focus || 0;
+        todayDistract.textContent = data.today_distract || 0;
+        
+        // 甘特图
+        renderGantt(data.gantt || []);
+    });
+}
+
+function renderGantt(data) {
+    const chart = echarts.init(document.getElementById('ganttChart'));
+    if (data.length === 0) {
+        chart.setOption({
+            title: {text: '暂无数据', textStyle: {color: '#555', fontSize: 14}},
+            backgroundColor: 'transparent'
+        });
+        return;
+    }
+    
+    // 按日期分组
+    const groups = {};
+    data.forEach(d => {
+        if (!groups[d[0]]) groups[d[0]] = [];
+        groups[d[0]].push(d);
+    });
+    
+    const dates = Object.keys(groups).slice(-7);
+    const series = [];
+    dates.forEach((date, idx) => {
+        const items = groups[date] || [];
+        let accumulated = 0;
+        items.forEach(item => {
+            const duration = item[2] || 5;
+            const isDistract = item[3] > 0;
+            series.push({
+                name: date,
+                type: 'bar',
+                stack: 'total' + date,
+                data: [{
+                    value: duration,
+                    itemStyle: {color: isDistract ? '#ff4757' : '#00d26a', borderRadius: [4,4,4,4]}
+                }],
+                barWidth: 20,
+            });
+            accumulated += duration;
+        });
+    });
+    
+    chart.setOption({
+        tooltip: {trigger: 'axis'},
+        grid: {left: 60, right: 20, top: 10, bottom: 20},
+        xAxis: {type: 'category', data: dates, axisLabel: {color: '#666'}},
+        yAxis: {type: 'value', name: '分钟', axisLabel: {color: '#666'}},
+        series: series,
+        backgroundColor: 'transparent'
+    });
+}
+
+// ============================================================
+// 设置功能
+// ============================================================
+function applyCamera() {
+    const idx = parseInt(document.getElementById('cameraIndex').value) || 0;
+    showToast('📷 摄像头切换至 ' + idx + '，重启生效');
+    // 实际需要重启检测线程，这里简化
+}
+
+function exportData() {
+    fetch('/export_data').then(r => r.json()).then(data => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '赛博管家_数据备份_' + new Date().toISOString().slice(0,10) + '.json';
+        a.click();
+        showToast('📤 数据已导出');
+    });
+}
+
+function clearAllData() {
+    if (!confirm('⚠️ 确定要清空所有数据吗？此操作不可恢复！')) return;
+    if (!confirm('再次确认：所有学习记录将被永久删除！')) return;
+    fetch('/clear_data', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({confirm: 'yes'})
+    }).then(() => {
+        showToast('🗑️ 所有数据已清空');
+        loadStats();
+        loadTodos();
+        loadSchedule();
+    });
+}
+
+// ============================================================
+// 聊天API（后端代理）
+// ============================================================
+// 在app.py中添加 /chat 路由
+// 这里先给一个前端模拟，防止报错
+fetch('/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt: 'test'})})
+    .catch(() => {}); // 忽略404
+
+// ============================================================
+// 初始化
+// ============================================================
+loadStats();
+loadTodos();
+loadSchedule();
+setInterval(loadStats, 30000);
+setInterval(loadTodos, 60000);
+
+// 检查摄像头状态
+fetch('/status').then(r => r.json()).then(data => {
+    if (data.head_status && data.head_status.includes('未检测到人')) {
+        showToast('📷 未检测到摄像头，请检查连接');
+    }
+});
+
+console.log('🧠 赛博学习管家已加载！');
+console.log('💡 按 F9 进入沉思豁免模式');
+console.log('💬 点击右上角 💬 打开AI对话');
+</script>
+</body>
+</html>

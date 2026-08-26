@@ -1,0 +1,10 @@
+Flask==2.3.3
+opencv-python==4.8.1.78
+mediapipe==0.10.30
+pygetwindow==0.0.9
+pywin32==307
+keyboard==0.13.5
+uiautomation==2.0.22
+pycaw==20240210
+comtypes==1.2.1
+requests==2.31.0
