@@ -1,6 +1,6 @@
 """
 赛博学习管家 - 完整后端
-所有配置从 settings.json 读取，无需修改代码即可自定义
+所有配置从 settings.json 读取，前端可通过 API 修改配置
 包含：视觉监督、窗口检测、标签页抓取、语音监听、AI对话、日程、看板、复盘等
 """
 
@@ -807,6 +807,71 @@ def chat():
         except Exception as e:
             reply = f'⚠️ 本地调用失败: {e}，请确认 Ollama 已安装并运行'
     return jsonify({'response': reply})
+
+# ============================================================
+# 配置 API（GET / POST）
+# ============================================================
+@app.route('/config', methods=['GET', 'POST'])
+def manage_config():
+    if request.method == 'POST':
+        data = request.json
+        # 合并到现有设置（保留未传的字段）
+        try:
+            with open('settings.json', 'r', encoding='utf-8') as f:
+                current = json.load(f)
+        except:
+            current = DEFAULT_SETTINGS.copy()
+        for key, value in data.items():
+            current[key] = value
+        with open('settings.json', 'w', encoding='utf-8') as f:
+            json.dump(current, f, ensure_ascii=False, indent=2)
+        # 重新加载全局配置
+        global SETTINGS, CAMERA_INDEX, FOCUS_DURATION, FORCE_REST_INTERVAL, FORCE_REST_DURATION, EXEMPT_DURATION, LLM_MODE, API_KEY
+        SETTINGS = load_settings()
+        CAMERA_INDEX = SETTINGS['camera_index']
+        FOCUS_DURATION = SETTINGS['focus_duration_minutes']
+        FORCE_REST_INTERVAL = SETTINGS['force_rest_interval_minutes']
+        FORCE_REST_DURATION = SETTINGS['force_rest_duration_minutes']
+        EXEMPT_DURATION = SETTINGS['exempt_duration_seconds']
+        LLM_MODE = SETTINGS['llm_mode']
+        API_KEY = SETTINGS['api_key']
+        return jsonify({'status': 'ok'})
+    else:
+        try:
+            with open('settings.json', 'r', encoding='utf-8') as f:
+                return jsonify(json.load(f))
+        except:
+            return jsonify(DEFAULT_SETTINGS)
+
+# ============================================================
+# 更新设置（前端专用，可单独更新部分字段）
+# ============================================================
+@app.route('/update_settings', methods=['POST'])
+def update_settings():
+    data = request.json
+    try:
+        with open('settings.json', 'r', encoding='utf-8') as f:
+            settings = json.load(f)
+    except:
+        settings = DEFAULT_SETTINGS.copy()
+    
+    for key, value in data.items():
+        if key in settings:
+            settings[key] = value
+    
+    with open('settings.json', 'w', encoding='utf-8') as f:
+        json.dump(settings, f, ensure_ascii=False, indent=2)
+    
+    # 重新加载全局配置
+    global SETTINGS, FOCUS_DURATION, FORCE_REST_INTERVAL, FORCE_REST_DURATION, EXEMPT_DURATION, CAMERA_INDEX
+    SETTINGS = load_settings()
+    FOCUS_DURATION = SETTINGS['focus_duration_minutes']
+    FORCE_REST_INTERVAL = SETTINGS['force_rest_interval_minutes']
+    FORCE_REST_DURATION = SETTINGS['force_rest_duration_minutes']
+    EXEMPT_DURATION = SETTINGS['exempt_duration_seconds']
+    CAMERA_INDEX = SETTINGS['camera_index']
+    
+    return jsonify({'status': 'ok', 'message': '配置已更新'})
 
 # ============================================================
 # 启动线程和热键
